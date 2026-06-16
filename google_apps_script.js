@@ -37,6 +37,7 @@ function doGet(e) {
     const action = e.parameter.action;
     const sheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
     const doc = SpreadsheetApp.openById(sheetId);
+    checkAndInitSheets(doc);
     
     if (action === 'getAdmins') {
       const email = e.parameter.email;
@@ -147,6 +148,7 @@ function doPost(e) {
     
     const sheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
     const doc = SpreadsheetApp.openById(sheetId);
+    checkAndInitSheets(doc);
     
     if (action === 'addMember') {
       const memberSheet = doc.getSheetByName("Members");
@@ -338,6 +340,11 @@ function doPost(e) {
       return createResponse({ error: false, logs: logs });
     }
     
+    if (action === 'logActivity') {
+      logActivity(doc, requestData.adminEmail, requestData.logAction, requestData.details);
+      return createResponse({ error: false, message: "Activity logged successfully" });
+    }
+    
     return createResponse({ error: true, message: "Invalid POST action" });
     
   } catch (error) {
@@ -358,5 +365,39 @@ function logActivity(doc, adminEmail, actionType, details) {
     logSheet.appendRow([timestamp, adminEmail || "system", actionType, details]);
   } catch (e) {
     // Ignore logging errors to prevent breaking core operations
+  }
+}
+
+// Automatically check sheets and append new security columns
+function checkAndInitSheets(doc) {
+  try {
+    let adminSheet = doc.getSheetByName("Admins");
+    if (!adminSheet) {
+      adminSheet = doc.insertSheet("Admins");
+      adminSheet.appendRow(["ID", "Name", "Email", "Role", "Status", "Password", "Timestamp"]);
+    } else {
+      const lastCol = adminSheet.getLastColumn();
+      if (lastCol > 0) {
+        const headers = adminSheet.getRange(1, 1, 1, lastCol).getValues()[0];
+        if (headers.indexOf("Password") === -1) {
+          adminSheet.getRange(1, lastCol + 1).setValue("Password");
+        }
+        const updatedLastCol = adminSheet.getLastColumn();
+        const updatedHeaders = adminSheet.getRange(1, 1, 1, updatedLastCol).getValues()[0];
+        if (updatedHeaders.indexOf("Timestamp") === -1) {
+          adminSheet.getRange(1, updatedLastCol + 1).setValue("Timestamp");
+        }
+      } else {
+        adminSheet.appendRow(["ID", "Name", "Email", "Role", "Status", "Password", "Timestamp"]);
+      }
+    }
+
+    let memberSheet = doc.getSheetByName("Members");
+    if (!memberSheet) {
+      memberSheet = doc.insertSheet("Members");
+      memberSheet.appendRow(["Member ID", "Name", "Position", "Year", "Department", "Email", "Phone", "Photo URL", "Date Joined", "Status"]);
+    }
+  } catch (e) {
+    // Fail-safe
   }
 }

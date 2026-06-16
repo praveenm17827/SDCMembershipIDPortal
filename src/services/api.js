@@ -18,10 +18,25 @@ export const setApiUrl = (url) => {
   }
 };
 
+// Cryptographic Password Hashing Helper
+export async function hashPassword(password) {
+  const msgBuffer = new TextEncoder().encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // Initial Mock Data
 const DEFAULT_ADMINS = [
-  { ID: "001", Name: "SDC Admin", Email: "admin@kce.ac.in", Role: "Super Admin", Status: "Active" },
-  { ID: "002", Name: "Praveen M", Email: "717823p243@kce.ac.in", Role: "Admin", Status: "Active" }
+  { 
+    ID: "KCE-SDC-26-001", 
+    Name: "Praveen M", 
+    Email: "717823p243@kce.ac.in", 
+    Role: "Admin", 
+    Status: "Active",
+    Password: "e86f78a8a3caf0b60d8e74e5942aa6d86dc150cd3c03338aef25b7d2d7e3acc7", // Hash of "Admin@123"
+    Timestamp: "2026-06-16T12:00:00.000Z"
+  }
 ];
 
 const DEFAULT_MEMBERS = [
@@ -406,6 +421,26 @@ export const api = {
       return data;
     } catch (error) {
       console.error("API Error in getActivityLogs:", error);
+      throw error;
+    }
+  },
+
+  // Log activity
+  async logActivity(adminEmail, logAction, details) {
+    if (!API_URL) {
+      logActivityLocal(adminEmail, logAction, details);
+      return { error: false, message: "Activity logged locally" };
+    }
+
+    try {
+      return await makePostRequest(API_URL, {
+        action: 'logActivity',
+        adminEmail,
+        logAction,
+        details
+      });
+    } catch (error) {
+      console.error("API Error in logActivity:", error);
       throw error;
     }
   }

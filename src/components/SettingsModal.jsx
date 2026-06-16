@@ -6,7 +6,7 @@ import { getApiUrl, setApiUrl } from '../services/api';
 
 export default function SettingsModal({ onClose }) {
   const navigate = useNavigate();
-  const { googleClientId, updateGoogleClientId, loginAsDemo } = useAuth();
+  const { googleClientId, updateGoogleClientId } = useAuth();
   const [apiUrl, setApiUrlState] = useState(getApiUrl());
   const [clientId, setClientIdState] = useState(googleClientId);
   const [saving, setSaving] = useState(false);
@@ -99,51 +99,12 @@ export default function SettingsModal({ onClose }) {
                 className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-navy-100 focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500/30"
               />
               <p className="text-[10px] text-navy-400 mt-1">
-                Required for real "Google Log In". If blank, Demo/Mock Login will be enabled.
+                Required for Google Sign-In authentication. If left blank, administrator access will require configuring a Google Client ID.
               </p>
             </div>
           </div>
 
-          {/* Sandbox Login Bypass (Evaluator Tool) */}
-          <div className="border-t border-navy-100 pt-5 space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-navy-800 mb-1 flex items-center gap-1.5">
-              <Key size={12} className="text-gold-600" />
-              Sandbox Login Bypass
-            </label>
-            <p className="text-[10px] text-navy-500 leading-normal">
-              If Google OAuth credentials are not configured, use these predefined roles to bypass sign-in and access administrative dashboards immediately.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await loginAsDemo("admin@kce.ac.in");
-                  if (res.success) {
-                    onClose();
-                    navigate('/dashboard');
-                  }
-                }}
-                className="bg-navy-50 hover:bg-navy-100 border border-navy-100 hover:border-gold-500 p-2.5 rounded-xl text-left cursor-pointer transition-all flex flex-col justify-center"
-              >
-                <span className="text-[10px] font-bold text-navy-950">Super Admin Bypass</span>
-                <span className="text-[9px] text-slate-500 font-mono">admin@kce.ac.in</span>
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await loginAsDemo("717823p243@kce.ac.in");
-                  if (res.success) {
-                    onClose();
-                    navigate('/dashboard');
-                  }
-                }}
-                className="bg-navy-50 hover:bg-navy-100 border border-navy-100 hover:border-gold-500 p-2.5 rounded-xl text-left cursor-pointer transition-all flex flex-col justify-center"
-              >
-                <span className="text-[10px] font-bold text-navy-950">SDC Admin Bypass</span>
-                <span className="text-[9px] text-slate-500 font-mono">717823p243@kce.ac.in</span>
-              </button>
-            </div>
-          </div>
+
 
           {/* Setup Guide Link */}
           <div>

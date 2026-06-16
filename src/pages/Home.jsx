@@ -48,11 +48,40 @@ export default function Home({ onOpenSettings }) {
     logout, 
     googleClientId, 
     handleGoogleLoginSuccess, 
-    loginAsDemo, 
+    loginWithEmailPassword, 
     error: authError, 
     setError: setAuthError,
     loading: authLoading 
   } = useAuth();
+  
+  // Email & Password login states
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  const handleEmailLoginSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (!email.trim() || !password.trim()) {
+      setAuthError("Email and Password are required.");
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      const res = await loginWithEmailPassword(email, password);
+      if (res.success) {
+        setEmail("");
+        setPassword("");
+        navigate('/dashboard');
+      } else {
+        setAuthError(res.error || "Invalid email or password.");
+      }
+    } catch (err) {
+      setAuthError("An unexpected error occurred during login.");
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
   
   const navigate = useNavigate();
   const videoRef = useRef(null);
@@ -320,20 +349,36 @@ export default function Home({ onOpenSettings }) {
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8 space-y-12 relative z-10">
         
         {/* PUBLIC BRANDING HEADER SECTION */}
-        <section className="text-center space-y-4 py-4 max-w-2xl mx-auto">
-          <div className="flex items-center justify-center gap-3.5 mx-auto">
-            <LogoImage src="/KCE" alt="KCE Logo" fallbackText="KCE" className="w-16 h-16 rounded-3xl object-contain bg-navy-950 p-2 border-2 border-gold-500 shadow-xl shadow-gold-500/10 shrink-0" />
-            <LogoImage src="/SDC" alt="SDC Logo" fallbackText="SDC" className="w-16 h-16 rounded-3xl object-contain bg-navy-950 p-2 border-2 border-gold-500 shadow-xl shadow-gold-500/10 shrink-0" />
-            <LogoImage src="/MyCampus" alt="MyCampus Logo" fallbackText="MyCampus" className="w-16 h-16 rounded-3xl object-contain bg-navy-950 p-2 border-2 border-gold-500 shadow-xl shadow-gold-500/10 hidden sm:block shrink-0" />
+        <section className="text-center py-6 sm:py-8 max-w-4xl mx-auto space-y-8 md:space-y-10 animate-in fade-in slide-in-from-top-4 duration-500">
+          {/* Hero Logos Group */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8 md:gap-10 mx-auto">
+            {/* KCE Logo Wrapper */}
+            <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full bg-navy-950 p-4 sm:p-5 border-2 border-gold-500/60 hover:border-gold-400 shadow-[0_0_20px_rgba(226,197,138,0.12)] hover:shadow-[0_0_35px_rgba(226,197,138,0.35)] transition-all duration-500 ease-out hover:scale-110 flex items-center justify-center shrink-0">
+              <LogoImage src="/KCE" alt="KCE Logo" fallbackText="KCE" className="w-full h-full object-contain rounded-full" />
+            </div>
+
+            {/* SDC Logo Wrapper */}
+            <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full bg-navy-950 p-4 sm:p-5 border-2 border-gold-500/60 hover:border-gold-400 shadow-[0_0_20px_rgba(226,197,138,0.12)] hover:shadow-[0_0_35px_rgba(226,197,138,0.35)] transition-all duration-500 ease-out hover:scale-110 flex items-center justify-center shrink-0">
+              <LogoImage src="/SDC" alt="SDC Logo" fallbackText="SDC" className="w-full h-full object-contain rounded-full" />
+            </div>
+
+            {/* MyCampus Logo Wrapper */}
+            <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full bg-navy-950 p-4 sm:p-5 border-2 border-gold-500/60 hover:border-gold-400 shadow-[0_0_20px_rgba(226,197,138,0.12)] hover:shadow-[0_0_35px_rgba(226,197,138,0.35)] transition-all duration-500 ease-out hover:scale-110 flex items-center justify-center shrink-0">
+              <LogoImage src="/MyCampus" alt="MyCampus Logo" fallbackText="MyCampus" className="w-full h-full object-contain rounded-full" />
+            </div>
           </div>
-          <div className="space-y-1">
-            <h2 className="text-xs font-bold text-gold-600 tracking-[0.25em] uppercase">KARPAGAM COLLEGE OF ENGINEERING</h2>
-            <h1 className="font-display font-black text-3xl sm:text-4xl text-navy-950 uppercase tracking-tight">
+
+          {/* Typography Hierarchy */}
+          <div className="space-y-3 px-4">
+            <h2 className="text-[10px] sm:text-xs font-extrabold text-navy-500 tracking-[0.25em] sm:tracking-[0.35em] uppercase leading-none">
+              KARPAGAM COLLEGE OF ENGINEERING
+            </h2>
+            <h1 className="font-display font-black text-3xl sm:text-4xl md:text-5xl text-navy-950 uppercase tracking-tight leading-none">
               SOFTWARE DEVELOPMENT CLUB
             </h1>
-            <div className="h-px w-24 bg-gold-500 mx-auto my-3"></div>
-            <p className="text-xs font-bold font-mono tracking-widest text-navy-700 uppercase">
-              "CODE • CREATE • INNOVATE"
+            <div className="h-0.5 w-16 bg-gold-500 mx-auto my-4"></div>
+            <p className="text-xs sm:text-sm font-extrabold font-mono tracking-[0.25em] sm:tracking-[0.4em] text-gold-600 uppercase">
+              CODE &bull; CREATE &bull; INNOVATE
             </p>
           </div>
         </section>
@@ -596,17 +641,71 @@ export default function Home({ onOpenSettings }) {
             </div>
           ) : (
             // Needs Authentication
-            <div className="space-y-4 flex flex-col items-center">
-              {googleClientId ? (
-                // Google Login Button
-                <div className="flex flex-col items-center gap-4">
-                  <div id="googleSignInButton" className="min-h-[44px]"></div>
+            <div className="w-full max-w-md mx-auto bg-navy-50/20 border border-navy-100 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
+              <div className="text-center">
+                <h3 className="text-sm font-extrabold text-navy-950 uppercase tracking-wider">Administrator Sign-In</h3>
+                <p className="text-[10px] text-slate-500 mt-1">Enter your credentials to access the administrative dashboard</p>
+              </div>
+
+              <form onSubmit={handleEmailLoginSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-navy-855 mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@kce.ac.in"
+                    required
+                    disabled={authSubmitting}
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-navy-100 focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500/30 bg-white"
+                  />
                 </div>
-              ) : (
-                <div className="text-[11px] text-navy-600 bg-amber-50/70 border border-amber-200/50 rounded-2xl p-4 max-w-md text-center leading-relaxed">
-                  <p className="font-semibold text-amber-800 mb-1">Google Access Portal Offline</p>
-                  Google Login is unconfigured on this machine. To test the administrative portal, open the <strong>Database Configuration</strong> panel at the top-right and use the <strong>Sandbox Login Bypass</strong> tool, or configure a Google Client ID.
+
+                <div>
+                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-navy-855 mb-1.5">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    disabled={authSubmitting}
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-navy-100 focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500/30 bg-white"
+                  />
                 </div>
+
+                <button
+                  type="submit"
+                  disabled={authSubmitting}
+                  className="w-full bg-navy-950 hover:bg-gold-500 text-white hover:text-navy-950 font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer shadow-sm flex items-center justify-center gap-1.5"
+                >
+                  {authSubmitting ? (
+                    <>
+                      <RefreshCw size={12} className="animate-spin" />
+                      <span>Verifying Credentials...</span>
+                    </>
+                  ) : (
+                    <span>Sign In</span>
+                  )}
+                </button>
+              </form>
+
+              {googleClientId && (
+                <>
+                  <div className="flex items-center gap-3 my-4">
+                    <div className="h-px bg-navy-100/70 flex-1"></div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">OR</span>
+                    <div className="h-px bg-navy-100/70 flex-1"></div>
+                  </div>
+
+                  <div className="flex flex-col items-center">
+                    <div id="googleSignInButton" className="min-h-[44px]"></div>
+                  </div>
+                </>
               )}
             </div>
           )}

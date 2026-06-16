@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../services/api';
+import { api, hashPassword } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Shield, ShieldAlert, Plus, Trash2, Check, X, RefreshCw, Server, AlertCircle } from 'lucide-react';
 
@@ -21,6 +21,20 @@ export default function AdminManagement() {
   });
   const [formError, setFormError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  
+  // Password states
+  const [tempPassword, setTempPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
+
+  const generateRandomPassword = () => {
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
+    let pwd = "";
+    for (let i = 0; i < 12; i++) {
+      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setNewAdmin(prev => ({ ...prev, Password: pwd }));
+    setShowPwd(true);
+  };
 
   const fetchAdmins = async () => {
     setLoading(true);
@@ -89,8 +103,12 @@ export default function AdminManagement() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newAdmin.Email)) {
       return setFormError("Invalid email format");
     }
+    if (!newAdmin.Password || !newAdmin.Password.trim()) {
+      return setFormError("Password is required to register an administrator");
+    }
 
     setActionLoading(true);
+    setTempPassword("");
     try {
       let adminId;
       if (newAdmin.Role === 'Admin') {
@@ -100,18 +118,24 @@ export default function AdminManagement() {
         adminId = `SA-${String(nextSaNum).padStart(3, '0')}`;
       }
 
+      const hashedPassword = await hashPassword(newAdmin.Password.trim());
+
       const adminData = {
         ID: adminId,
         Name: newAdmin.Name.trim(),
         Email: newAdmin.Email.trim().toLowerCase(),
         Role: newAdmin.Role,
-        Status: newAdmin.Status
+        Status: newAdmin.Status,
+        Password: hashedPassword,
+        Timestamp: new Date().toISOString()
       };
 
       const res = await api.addAdmin(adminData, user.email);
       if (!res.error) {
+        const plainPwd = newAdmin.Password;
+        setTempPassword(plainPwd);
         // Reset form
-        setNewAdmin({ Name: "", Email: "", Role: "Admin", Status: "Active", MemberID: "" });
+        setNewAdmin({ Name: "", Email: "", Role: "Admin", Status: "Active", MemberID: "", Password: "" });
         setShowAddForm(false);
         fetchAdmins();
       } else {
@@ -340,6 +364,35 @@ export default function AdminManagement() {
                 className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-navy-100 focus:outline-none focus:border-gold-500 disabled:bg-slate-50 disabled:text-slate-500"
               />
             </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-navy-800 mb-1 flex items-center justify-between">
+                <span>Security Password <span className="text-red-650 font-bold">*</span></span>
+                <button
+                  type="button"
+                  onClick={generateRandomPassword}
+                  className="text-[9px] text-gold-600 hover:text-gold-500 font-extrabold uppercase tracking-wide cursor-pointer"
+                >
+                  Generate Secure Password
+                </button>
+              </label>
+              <div className="relative">
+                <input
+                  type={showPwd ? "text" : "password"}
+                  placeholder="Enter administrator password or click generate"
+                  value={newAdmin.Password || ""}
+                  onChange={(e) => setNewAdmin(prev => ({ ...prev, Password: e.target.value }))}
+                  className="w-full text-xs px-3.5 py-2.5 pr-12 rounded-xl border border-navy-100 focus:outline-none focus:border-gold-500 bg-white font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd(!showPwd)}
+                  className="absolute right-3.5 top-2.5 text-[10px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  {showPwd ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-navy-50">
@@ -360,6 +413,27 @@ export default function AdminManagement() {
             </button>
           </div>
         </form>
+      )}
+
+      {/* Temporary Password Success Callout */}
+      {tempPassword && (
+        <div className="bg-emerald-50 border border-emerald-250 text-emerald-800 text-xs rounded-2xl p-4 animate-in fade-in duration-300">
+          <p className="font-bold text-emerald-900 mb-1">✓ Admin Registered Successfully</p>
+          <p className="mb-2">Copy this temporary password and share it with the administrator. Passwords are hashed and cannot be retrieved later.</p>
+          <div className="flex items-center gap-2 bg-white border border-emerald-200 p-2.5 rounded-xl font-mono text-sm max-w-sm justify-between shadow-sm">
+            <span className="select-all font-bold text-navy-950">{tempPassword}</span>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(tempPassword);
+                alert("Password copied to clipboard!");
+              }}
+              className="text-[10px] font-extrabold text-emerald-700 hover:text-emerald-950 uppercase tracking-wide underline cursor-pointer"
+            >
+              Copy
+            </button>
+          </div>
+        </div>
       )}
 
       {/* error state */}

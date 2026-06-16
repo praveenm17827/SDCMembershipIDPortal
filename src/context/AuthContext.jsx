@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { api } from '../services/api';
+import { api, hashPassword } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -74,36 +74,78 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Demo Login (for easier development/evaluation)
-  const loginAsDemo = async (email) => {
+  // Secure Email & Password Login
+  const loginWithEmailPassword = async (email, password) => {
     setLoading(true);
     setError(null);
     try {
-      const dbResponse = await api.getAdmin(email);
-      
+      const cleanEmail = email.trim().toLowerCase();
+      const inputHash = await hashPassword(password);
+
+      // 1. Authenticate Super Admin via .env variables
+      const envSuperAdminEmail = import.meta.env.VITE_SUPER_ADMIN_EMAIL?.trim().toLowerCase() || "superadmin@kce.ac.in";
+      const envSuperAdminPassword = import.meta.env.VITE_SUPER_ADMIN_PASSWORD || "SDC-SuperAdmin-2026-Xy9!";
+
+      if (cleanEmail === envSuperAdminEmail) {
+        if (password === envSuperAdminPassword) {
+          const userData = {
+            email: envSuperAdminEmail,
+            name: "Super Admin",
+            picture: `https://ui-avatars.com/api/?name=Super+Admin&background=0f172a&color=e2c58a&bold=true`
+          };
+          const admin = {
+            ID: "SA-001",
+            Name: "Super Admin",
+            Email: envSuperAdminEmail,
+            Role: "Super Admin",
+            Status: "Active"
+          };
+
+          setUser(userData);
+          setAdminRecord(admin);
+          localStorage.setItem('kce_sdc_user', JSON.stringify(userData));
+          localStorage.setItem('kce_sdc_admin_record', JSON.stringify(admin));
+          
+          // Log login action to audit sheets
+          await api.logActivity(envSuperAdminEmail, "Admin Login", "Super Admin logged in successfully");
+          return { success: true };
+        } else {
+          throw new Error("Invalid password for Super Admin account.");
+        }
+      }
+
+      // 2. Authenticate standard Admins via Google Sheets
+      const dbResponse = await api.getAdmin(cleanEmail);
       if (dbResponse.error) {
-        throw new Error(dbResponse.message || "Unauthorized: Admin record not found");
+        throw new Error(dbResponse.message || "Unauthorized: Administrator record not found.");
       }
 
       const admin = dbResponse.admin;
       if (admin.Status !== 'Active') {
-        throw new Error("This admin account is inactive.");
+        throw new Error("Your administrator account is inactive. Please contact the Super Admin.");
       }
 
-      const userData = {
-        email: admin.Email,
-        name: admin.Name,
-        picture: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(admin.Name)}`
-      };
+      // Compare password hash
+      if (admin.Password && admin.Password.toLowerCase() === inputHash.toLowerCase()) {
+        const userData = {
+          email: admin.Email,
+          name: admin.Name,
+          picture: `https://ui-avatars.com/api/?name=${encodeURIComponent(admin.Name)}&background=0f172a&color=e2c58a&bold=true`
+        };
 
-      setUser(userData);
-      setAdminRecord(admin);
+        setUser(userData);
+        setAdminRecord(admin);
+        localStorage.setItem('kce_sdc_user', JSON.stringify(userData));
+        localStorage.setItem('kce_sdc_admin_record', JSON.stringify(admin));
 
-      localStorage.setItem('kce_sdc_user', JSON.stringify(userData));
-      localStorage.setItem('kce_sdc_admin_record', JSON.stringify(admin));
-      return { success: true };
+        // Log login action to audit sheets
+        await api.logActivity(admin.Email, "Admin Login", `${admin.Name} logged in successfully`);
+        return { success: true };
+      } else {
+        throw new Error("Invalid email or password.");
+      }
     } catch (err) {
-      console.error("Demo Login Error:", err);
+      console.error("Authentication failed:", err);
       setError(err.message);
       return { success: false, error: err.message };
     } finally {
@@ -130,7 +172,7 @@ export const AuthProvider = ({ children }) => {
       googleClientId,
       updateGoogleClientId,
       handleGoogleLoginSuccess,
-      loginAsDemo,
+      loginWithEmailPassword,
       logout,
       isSuperAdmin,
       isAdmin,
