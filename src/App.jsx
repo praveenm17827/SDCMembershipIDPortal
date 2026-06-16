@@ -118,8 +118,9 @@ function AppContent() {
 }
 
 export default function App() {
+  const basename = window.location.pathname.includes('/SDCidPortal') ? '/SDCidPortal' : '';
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <AuthProvider>
         <AppContent />
       </AuthProvider>

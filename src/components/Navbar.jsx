@@ -18,9 +18,18 @@ const LogoImage = ({ src, alt, fallbackText, className }) => {
   const extensions = ['.png', '.svg', '.jpg'];
   const currentSrc = `${src}${extensions[attempt]}`;
 
+  const getPublicAsset = (path) => {
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    const pathname = window.location.pathname;
+    if (pathname.includes('/SDCidPortal')) {
+      return `/SDCidPortal${cleanPath}`;
+    }
+    return cleanPath;
+  };
+
   return (
     <img 
-      src={currentSrc} 
+      src={getPublicAsset(currentSrc)} 
       alt={alt} 
       onError={() => {
         setAttempt(prev => prev + 1);

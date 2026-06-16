@@ -1,16 +1,25 @@
-# React + Vite
+# Karpagam College of Engineering - Software Development Club Management Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern, secure, and professional web-based member verification and management system for Karpagam College of Engineering.
 
-Currently, two official plugins are available:
+## Live Database Configuration & Integration
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+To link the React Vite frontend portal with your live Google Sheets database, use the credentials provided below.
 
-## React Compiler
+### Integration Credentials
+* **Google Sheets ID**: `14cD8LjFACkvvPhqufcJSGK0OhEOuSdCQrJeWX-hwMUg`
+* **Google Apps Script Web App URL**:
+  `https://script.google.com/macros/s/AKfycbyNx-1YkBozveUTXisJ7tOZC9tpvNMBgA0AxyXqg9i50969-b5gO6oLbSZEQqxIB7_A/exec`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## How to Switch Between Sandbox and Live Google Sheet
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The application supports both a fully mock local environment (Sandbox Mode) and a live spreadsheet-connected backend. By default, the application runs in local **Sandbox Mode** to permit instant review of administrative privileges and OCR simulation.
+
+To connect the frontend to the live Google Sheets registry:
+1. Open the application in your browser.
+2. Click the **Database Configuration** settings gear/pill at the top-right of the homepage header.
+3. Paste the **Google Apps Script Web App URL** into the API URL input field.
+4. Click **Apply URL & Sync**. The interface will instantly shift status to **Cloud Enabled** and run CRUD actions against your live spreadsheet database.
+5. To revert to the sandbox environment, open the configuration drawer again and click **Revert to Sandbox Mode**.
