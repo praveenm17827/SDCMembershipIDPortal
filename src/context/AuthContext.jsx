@@ -84,10 +84,10 @@ export const AuthProvider = ({ children }) => {
 
       // 1. Authenticate Super Admin via .env variables
       const envSuperAdminEmail = import.meta.env.VITE_SUPER_ADMIN_EMAIL?.trim().toLowerCase() || "superadmin@kce.ac.in";
-      const envSuperAdminPassword = import.meta.env.VITE_SUPER_ADMIN_PASSWORD || "SDC-SuperAdmin-2026-Xy9!";
+      const envSuperAdminPassword = (import.meta.env.VITE_SUPER_ADMIN_PASSWORD || "SDC-SuperAdmin-2026-Xy9!").trim();
 
       if (cleanEmail === envSuperAdminEmail) {
-        if (password === envSuperAdminPassword) {
+        if (password.trim() === envSuperAdminPassword) {
           const userData = {
             email: envSuperAdminEmail,
             name: "Super Admin",
